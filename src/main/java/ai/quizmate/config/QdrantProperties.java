@@ -8,10 +8,10 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * Configuration properties for Qdrant vector database.
- * 
+ * <p>
  * All properties are REQUIRED and must be explicitly configured in application.properties.
  * The application will fail to start if any required property is missing.
- * 
+ * <p>
  * Maps to properties with prefix "quizmate.qdrant" in application.properties.
  */
 @Component

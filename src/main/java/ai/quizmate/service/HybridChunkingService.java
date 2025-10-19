@@ -19,6 +19,7 @@ public class HybridChunkingService {
 
     public HybridChunkingService(ChunkingProperties chunkingProperties) {
         try (InputStream modelIn = getClass().getResourceAsStream("/models/en-sent.bin")) {
+            assert modelIn != null;
             SentenceModel model = new SentenceModel(modelIn);
             this.sentenceDetector = new SentenceDetectorME(model);
             this.tokenizer = SimpleTokenizer.INSTANCE;

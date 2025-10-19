@@ -39,7 +39,7 @@ public class LlmService {
      * @param maxCompletionTokens token budget for the response
      * @return concatenated text output from the LLM
      */
-    public String askLLM(String prompt, ChatModel model, long maxCompletionTokens) throws Exception {
+    public String askLLM(String prompt, ChatModel model, long maxCompletionTokens) {
         ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
                 .model(model)
                 .maxCompletionTokens(maxCompletionTokens)

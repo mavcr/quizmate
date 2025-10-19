@@ -14,9 +14,9 @@ import java.util.List;
 @RequestMapping("/ingestion")
 public class IngestionRestController {
 
-    private IngestionPipeline ingestionPipeline;
-    private RetrievalService retrievalService;
-    private String collectionName;
+    private final IngestionPipeline ingestionPipeline;
+    private final RetrievalService retrievalService;
+    private final String collectionName;
 
     public IngestionRestController(IngestionPipeline ingestionPipeline, RetrievalService retrievalService) {
         this.ingestionPipeline = ingestionPipeline;

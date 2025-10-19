@@ -1,6 +1,5 @@
 package ai.quizmate.ingestion;
 
-import ai.quizmate.config.ChunkingProperties;
 import ai.quizmate.service.EmbeddingService;
 import ai.quizmate.extractor.MarkdownExtractor;
 import ai.quizmate.extractor.PdfExtractor;

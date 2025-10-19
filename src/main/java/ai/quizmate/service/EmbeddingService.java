@@ -8,8 +8,6 @@ import ai.djl.repository.zoo.Criteria;
 import ai.djl.repository.zoo.ModelZoo;
 import ai.djl.translate.TranslateException;
 import ai.quizmate.config.EmbeddingProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -17,8 +15,6 @@ import java.io.IOException;
 @Service
 public class EmbeddingService {
 
-    private static final Logger logger = LoggerFactory.getLogger(EmbeddingService.class);
-    
     private final Predictor<String, float[]> predictor;
     private final int vectorSize;
 
