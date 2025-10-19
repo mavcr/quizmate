@@ -1,5 +1,6 @@
 package ai.quizmate.service;
 
+import ai.quizmate.config.LlmProperties;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.ChatModel;
@@ -12,17 +13,22 @@ import java.util.stream.Collectors;
 public class LlmService {
 
     private final OpenAIClient client;
-    private final ChatModel defaultModel = ChatModel.GPT_3_5_TURBO;
+    private final LlmProperties properties;
 
-    public LlmService() {
+    public LlmService(LlmProperties properties) {
         this.client = OpenAIOkHttpClient.fromEnv();
+        this.properties = properties;
     }
 
     /**
-     * Generate completion using default model and token limit.
+     * Generate completion using default model and token limit from configuration.
      */
     public String askLLM(String prompt) throws Exception {
-        return askLLM(prompt, defaultModel, 800L);
+        return askLLM(
+                prompt,
+                properties.getModelEnum(),
+                properties.getMaxCompletionTokens()
+        );
     }
 
     /**

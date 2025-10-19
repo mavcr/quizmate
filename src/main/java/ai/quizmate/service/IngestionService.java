@@ -18,6 +18,6 @@ public class IngestionService {
     public List<String> ingestFile(Path path) throws Exception {
         String text = Files.readString(path);
         text = TextCleaner.cleanText(text);
-        return chunkingService.chunkText(text, 512, 50);
+        return chunkingService.chunkText(text);
     }
 }

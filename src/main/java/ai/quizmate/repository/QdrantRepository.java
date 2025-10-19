@@ -1,5 +1,6 @@
 package ai.quizmate.repository;
 
+import ai.quizmate.config.QdrantProperties;
 import io.qdrant.client.QdrantClient;
 import io.qdrant.client.QdrantGrpcClient;
 import io.qdrant.client.WithPayloadSelectorFactory;
@@ -21,18 +22,21 @@ import static io.qdrant.client.VectorsFactory.vectors;
 public class QdrantRepository {
     private final QdrantClient client;
 
-    public QdrantRepository(){
-        this.client = new QdrantClient(QdrantGrpcClient.newBuilder("localhost", 6334, false)
+    public QdrantRepository(QdrantProperties properties){
+        this.client = new QdrantClient(QdrantGrpcClient.newBuilder(
+                properties.getHost(),
+                properties.getPort(),
+                properties.isUseSsl())
                 .build());
     }
 
-    public void createCollectionIfNotExists(String collectionName) throws Exception {
+    public void createCollectionIfNotExists(String collectionName, int vectorSize) throws Exception {
         boolean exists = Boolean.TRUE.equals(client.collectionExistsAsync(collectionName).get());
         if (!exists) {
             client.createCollectionAsync(collectionName,
                     Collections.VectorParams.newBuilder()
                             .setDistance(Collections.Distance.Cosine)
-                            .setSize(384)
+                            .setSize(vectorSize)
                             .build()
             ).get();
         }

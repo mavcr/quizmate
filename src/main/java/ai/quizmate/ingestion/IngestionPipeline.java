@@ -1,5 +1,6 @@
 package ai.quizmate.ingestion;
 
+import ai.quizmate.config.ChunkingProperties;
 import ai.quizmate.service.EmbeddingService;
 import ai.quizmate.extractor.MarkdownExtractor;
 import ai.quizmate.extractor.PdfExtractor;
@@ -17,7 +18,10 @@ public class IngestionPipeline {
     private final EmbeddingService embeddingService;
     private final QdrantRepository qdrantRepository;
 
-    public IngestionPipeline(EmbeddingService embeddingService, HybridChunkingService chunkingService, QdrantRepository qdrantRepository) {
+    public IngestionPipeline(
+            EmbeddingService embeddingService,
+            HybridChunkingService chunkingService,
+            QdrantRepository qdrantRepository) {
         this.embeddingService = embeddingService;
         this.chunkingService = chunkingService;
         this.qdrantRepository = qdrantRepository;
@@ -34,10 +38,13 @@ public class IngestionPipeline {
     }
 
     private void processText(String collectionName, String rawText, String sourceName) throws Exception {
-        qdrantRepository.createCollectionIfNotExists(collectionName);
+        int vectorSize = embeddingService.getVectorSize();
+        qdrantRepository.createCollectionIfNotExists(collectionName, vectorSize);
 
         String cleanText = TextCleaner.cleanText(rawText);
-        List<String> chunks = chunkingService.chunkText(cleanText, 512, 50);
+        List<String> chunks = chunkingService.chunkText(
+                cleanText
+        );
 
         for (String chunk : chunks) {
             float[] embedding = embeddingService.embed(chunk);

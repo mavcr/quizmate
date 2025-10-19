@@ -1,5 +1,6 @@
 package ai.quizmate.service;
 
+import ai.quizmate.config.ChunkingProperties;
 import opennlp.tools.sentdetect.SentenceDetectorME;
 import opennlp.tools.sentdetect.SentenceModel;
 import opennlp.tools.tokenize.SimpleTokenizer;
@@ -14,8 +15,9 @@ public class HybridChunkingService {
 
     private final SentenceDetectorME sentenceDetector;
     private final SimpleTokenizer tokenizer;
+    private final ChunkingProperties chunkingProperties;
 
-    public HybridChunkingService() {
+    public HybridChunkingService(ChunkingProperties chunkingProperties) {
         try (InputStream modelIn = getClass().getResourceAsStream("/models/en-sent.bin")) {
             SentenceModel model = new SentenceModel(modelIn);
             this.sentenceDetector = new SentenceDetectorME(model);
@@ -23,17 +25,16 @@ public class HybridChunkingService {
         } catch (Exception e) {
             throw new RuntimeException("Failed to load OpenNLP model", e);
         }
+        this.chunkingProperties = chunkingProperties;
     }
 
     /**
      * Split text into sentence-aware, token-limited chunks with overlap.
      *
      * @param text          The raw text to chunk
-     * @param maxTokens     Maximum tokens per chunk
-     * @param overlapTokens Overlap between chunks
      * @return List of coherent chunks
      */
-    public List<String> chunkText(String text, int maxTokens, int overlapTokens) {
+    public List<String> chunkText(String text) {
         String[] sentences = sentenceDetector.sentDetect(text);
 
         List<String> chunks = new ArrayList<>();
@@ -44,13 +45,13 @@ public class HybridChunkingService {
             int sentenceTokens = tokenizer.tokenize(sentence).length;
 
             // If adding this sentence exceeds the limit → finalize current chunk
-            if (currentTokenCount + sentenceTokens > maxTokens) {
+            if (currentTokenCount + sentenceTokens > chunkingProperties.getMaxTokens()) {
                 if (!currentSentences.isEmpty()) {
                     String chunk = String.join(" ", currentSentences);
                     chunks.add(chunk);
 
                     // Handle overlap: keep last X tokens as seed for next chunk
-                    currentSentences = keepOverlap(chunk, overlapTokens);
+                    currentSentences = keepOverlap(chunk, chunkingProperties.getOverlapTokens());
                     currentTokenCount = tokenizer.tokenize(String.join(" ", currentSentences)).length;
                 }
             }
