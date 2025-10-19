@@ -2,8 +2,8 @@ package ai.quizmate.facade;
 
 import org.apache.commons.io.FilenameUtils;
 import ai.quizmate.ingestion.IngestionPipeline;
-import ai.quizmate.model.FileRequest;
-import ai.quizmate.model.SearchRequest;
+import ai.quizmate.model.request.FileRequest;
+import ai.quizmate.model.request.SearchRequest;
 import ai.quizmate.service.RetrievalService;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,6 +38,6 @@ public class IngestionRestController {
 
     @PostMapping("/search")
     public List<String> search(@RequestBody SearchRequest request) throws Exception {
-        return retrievalService.search(collectionName, request.query(), request.topK());
+        return retrievalService.search(collectionName, request.query(), request.source(), request.topK());
     }
 }

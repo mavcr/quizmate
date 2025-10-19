@@ -1,3 +1,3 @@
-package ai.quizmate.model;
+package ai.quizmate.model.request;
 
 public record FileRequest(String path) {}
