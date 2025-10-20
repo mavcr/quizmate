@@ -13,9 +13,9 @@
     <div id="root"></div>
 
     <script type="text/babel">
-        const { useState } = React;
+        const { useState, useEffect } = React;
 
-        function FileUpload() {
+        function FileUpload({ onUploadSuccess }) {
             const [file, setFile] = useState(null);
             const [sourceName, setSourceName] = useState('');
             const [uploading, setUploading] = useState(false);
@@ -28,7 +28,6 @@
                     if (extension === 'pdf' || extension === 'md') {
                         setFile(selectedFile);
                         setMessage({ type: '', text: '' });
-                        // Auto-fill source name from filename if empty
                         if (!sourceName) {
                             const nameWithoutExt = selectedFile.name.replace(/\.(pdf|md)$/i, '');
                             setSourceName(nameWithoutExt);
@@ -66,11 +65,10 @@
                             type: 'success', 
                             text: `Successfully ingested "${data.filename}" as source "${data.sourceName}"` 
                         });
-                        // Reset form
                         setFile(null);
                         setSourceName('');
-                        // Reset file input
                         document.getElementById('fileInput').value = '';
+                        if (onUploadSuccess) onUploadSuccess();
                     } else {
                         setMessage({ type: 'error', text: data.error || 'Upload failed' });
                     }
@@ -87,7 +85,6 @@
                     <p className="text-gray-600 mb-6">Upload a PDF or Markdown file to add to your knowledge base</p>
 
                     <div className="space-y-4">
-                        {/* File Input */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
                                 Select File (PDF or Markdown)
@@ -106,7 +103,6 @@
                             )}
                         </div>
 
-                        {/* Source Name Input */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
                                 Source Name
@@ -123,7 +119,6 @@
                             </p>
                         </div>
 
-                        {/* Upload Button */}
                         <button
                             onClick={handleUpload}
                             disabled={!file || !sourceName.trim() || uploading}
@@ -136,7 +131,159 @@
                             {uploading ? 'Uploading...' : 'Upload and Ingest'}
                         </button>
 
-                        {/* Message Display */}
+                        {message.text && (
+                            <div className={`p-4 rounded-md ${
+                                message.type === 'success' 
+                                    ? 'bg-green-50 text-green-800 border border-green-200' 
+                                    : 'bg-red-50 text-red-800 border border-red-200'
+                            }`}>
+                                {message.text}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        function QuizCreator({ onQuizGenerated }) {
+            const [sources, setSources] = useState([]);
+            const [selectedSource, setSelectedSource] = useState('');
+            const [query, setQuery] = useState('');
+            const [numberOfQuestions, setNumberOfQuestions] = useState(5);
+            const [topVectorResults, setTopVectorResults] = useState(5);
+            const [generating, setGenerating] = useState(false);
+            const [message, setMessage] = useState({ type: '', text: '' });
+
+            useEffect(() => {
+                fetchSources();
+            }, []);
+
+            const fetchSources = async () => {
+                try {
+                    const response = await fetch('/ingestion/sources');
+                    const data = await response.json();
+                    setSources(data);
+                    if (data.length > 0) {
+                        setSelectedSource(data[0]);
+                    }
+                } catch (error) {
+                    setMessage({ type: 'error', text: 'Failed to load sources' });
+                }
+            };
+
+            const handleGenerateQuiz = async () => {
+                if (!query.trim() || !selectedSource) {
+                    setMessage({ type: 'error', text: 'Please enter a topic and select a source' });
+                    return;
+                }
+
+                setGenerating(true);
+                setMessage({ type: '', text: '' });
+
+                try {
+                    const response = await fetch('/api/quiz', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            query: query.trim(),
+                            source: selectedSource,
+                            numberOfQuestions: numberOfQuestions,
+                            topVectorResults: topVectorResults
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.quiz) {
+                        onQuizGenerated(data.quiz);
+                    } else {
+                        setMessage({ type: 'error', text: data.error || 'Failed to generate quiz' });
+                    }
+                } catch (error) {
+                    setMessage({ type: 'error', text: 'Failed to generate quiz: ' + error.message });
+                } finally {
+                    setGenerating(false);
+                }
+            };
+
+            return (
+                <div className="bg-white rounded-lg shadow-md p-6">
+                    <h2 className="text-2xl font-bold mb-4 text-gray-800">Generate Quiz</h2>
+                    <p className="text-gray-600 mb-6">Ask a question about your documents and generate quiz questions</p>
+
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Topic / Query
+                            </label>
+                            <input
+                                type="text"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="e.g., database normalization, React hooks"
+                                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Source
+                            </label>
+                            <select
+                                value={selectedSource}
+                                onChange={(e) => setSelectedSource(e.target.value)}
+                                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                            >
+                                {sources.length === 0 && (
+                                    <option value="">No sources available - upload a document first</option>
+                                )}
+                                {sources.map(source => (
+                                    <option key={source} value={source}>{source}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Number of Questions
+                                </label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    max="20"
+                                    value={numberOfQuestions}
+                                    onChange={(e) => setNumberOfQuestions(parseInt(e.target.value))}
+                                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Context Chunks
+                                </label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    max="20"
+                                    value={topVectorResults}
+                                    onChange={(e) => setTopVectorResults(parseInt(e.target.value))}
+                                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        <button
+                            onClick={handleGenerateQuiz}
+                            disabled={!query.trim() || !selectedSource || generating}
+                            className={`w-full py-2 px-4 rounded-md font-medium transition-colors ${
+                                !query.trim() || !selectedSource || generating
+                                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                    : 'bg-green-600 text-white hover:bg-green-700'
+                            }`}
+                        >
+                            {generating ? 'Generating Quiz...' : 'Generate Quiz'}
+                        </button>
+
                         {message.text && (
                             <div className={`p-4 rounded-md ${
                                 message.type === 'success' 
@@ -152,11 +299,35 @@
         }
 
         function App() {
+            const [quiz, setQuiz] = useState(null);
+
+            const handleUploadSuccess = () => {
+                // Refresh sources in QuizCreator if needed
+            };
+
+            const handleQuizGenerated = (generatedQuiz) => {
+                setQuiz(generatedQuiz);
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            };
+
             return (
                 <div className="min-h-screen p-8">
                     <div className="max-w-4xl mx-auto">
                         <h1 className="text-4xl font-bold text-gray-900 mb-8">QuizMate</h1>
-                        <FileUpload />
+                        
+                        <div className="space-y-6">
+                            <FileUpload onUploadSuccess={handleUploadSuccess} />
+                            <QuizCreator onQuizGenerated={handleQuizGenerated} />
+                            
+                            {quiz && (
+                                <div className="bg-white rounded-lg shadow-md p-6">
+                                    <h2 className="text-2xl font-bold mb-4 text-gray-800">Generated Quiz</h2>
+                                    <pre className="bg-gray-50 p-4 rounded overflow-auto">
+                                        {JSON.stringify(quiz, null, 2)}
+                                    </pre>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             );

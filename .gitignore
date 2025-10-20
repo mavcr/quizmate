@@ -32,3 +32,4 @@ build/
 ### VS Code ###
 .vscode/
 /.clinerules.md
+/data/quizmate.mv.db

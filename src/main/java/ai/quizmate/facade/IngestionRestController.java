@@ -1,10 +1,9 @@
 package ai.quizmate.facade;
 
 import ai.quizmate.config.QdrantProperties;
+import ai.quizmate.service.SourceService;
 import org.apache.commons.io.FilenameUtils;
 import ai.quizmate.ingestion.IngestionPipeline;
-import ai.quizmate.model.request.SearchRequest;
-import ai.quizmate.service.RetrievalService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,13 +18,17 @@ import java.util.Map;
 public class IngestionRestController {
 
     private final IngestionPipeline ingestionPipeline;
-    private final RetrievalService retrievalService;
     private final QdrantProperties qdrantProperties;
+    private final SourceService sourceService;
 
-    public IngestionRestController(IngestionPipeline ingestionPipeline, RetrievalService retrievalService, QdrantProperties qdrantProperties) {
+    public IngestionRestController(
+        IngestionPipeline ingestionPipeline,
+        QdrantProperties qdrantProperties,
+        SourceService sourceService
+    ) {
         this.ingestionPipeline = ingestionPipeline;
-        this.retrievalService = retrievalService;
         this.qdrantProperties = qdrantProperties;
+        this.sourceService = sourceService;
     }
 
     @PostMapping("/upload")
@@ -43,16 +46,24 @@ public class IngestionRestController {
             
             // Ingest based on file type
             switch (extension.toLowerCase()) {
-                case "md" -> ingestionPipeline.ingestMarkdown(
-                    qdrantProperties.getCollectionName(),
-                    tempFile,
-                    sourceName
-                );
-                case "pdf" -> ingestionPipeline.ingestPdf(
-                    qdrantProperties.getCollectionName(),
-                    tempFile,
-                    sourceName
-                );
+                case "md" -> {
+                    ingestionPipeline.ingestMarkdown(
+                        qdrantProperties.getCollectionName(),
+                        tempFile,
+                        sourceName
+                    );
+
+                    sourceService.registerSource(sourceName, originalFilename, "md");
+                }
+                case "pdf" -> {
+                    ingestionPipeline.ingestPdf(
+                        qdrantProperties.getCollectionName(),
+                        tempFile,
+                        sourceName
+                    );
+
+                    sourceService.registerSource(sourceName, originalFilename, "pdf");
+                }
                 default -> {
                     Files.deleteIfExists(tempFile);
                     return ResponseEntity.badRequest()
@@ -75,8 +86,13 @@ public class IngestionRestController {
         }
     }
 
-    @PostMapping("/search")
-    public List<String> search(@RequestBody SearchRequest request) throws Exception {
-        return retrievalService.search(qdrantProperties.getCollectionName(), request.query(), request.source(), request.topK());
+    @GetMapping("/sources")
+    public ResponseEntity<List<String>> getSources() {
+        try {
+            List<String> sources = sourceService.getAllSourceNames();
+            return ResponseEntity.ok(sources);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(List.of());
+        }
     }
 }
