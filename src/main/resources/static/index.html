@@ -298,11 +298,180 @@
             );
         }
 
+        function QuizTaker({ quiz, onRestart }) {
+            const [userAnswers, setUserAnswers] = useState({});
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+
+            const handleAnswerChange = (questionIndex, answer) => {
+                setUserAnswers({
+                    ...userAnswers,
+                    [questionIndex]: answer
+                });
+            };
+
+            const handleSubmit = () => {
+                let correctCount = 0;
+                quiz.forEach((q, index) => {
+                    const userAnswer = userAnswers[index]?.trim().toLowerCase();
+                    const correctAnswer = q.answer.trim().toLowerCase();
+                    if (userAnswer === correctAnswer) {
+                        correctCount++;
+                    }
+                });
+                setScore(correctCount);
+                setSubmitted(true);
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            };
+
+            const allAnswered = quiz.every((_, index) => userAnswers[index]?.trim());
+
+            return (
+                <div className="bg-white rounded-lg shadow-md p-6">
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-2xl font-bold text-gray-800">
+                            {submitted ? 'Quiz Results' : 'Take the Quiz'}
+                        </h2>
+                        {submitted && (
+                            <button
+                                onClick={onRestart}
+                                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                            >
+                                New Quiz
+                            </button>
+                        )}
+                    </div>
+
+                    {submitted && (
+                        <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
+                            <p className="text-lg font-semibold text-blue-900">
+                                Score: {score} / {quiz.length} ({Math.round((score / quiz.length) * 100)}%)
+                            </p>
+                        </div>
+                    )}
+
+                    <div className="space-y-6">
+                        {quiz.map((question, index) => (
+                            <div key={index} className="border rounded-lg p-4">
+                                <div className="flex justify-between items-start mb-3">
+                                    <h3 className="font-medium text-gray-900">
+                                        Question {index + 1}: {question.question}
+                                    </h3>
+                                    <span className="text-xs bg-gray-200 px-2 py-1 rounded">
+                                        {question.type}
+                                    </span>
+                                </div>
+
+                                {/* Multiple Choice */}
+                                {question.type === 'multiple-choice' && question.options && (
+                                    <div className="space-y-2 ml-4">
+                                        {question.options.map((option, optIndex) => (
+                                            <label key={optIndex} className="flex items-center space-x-2 cursor-pointer">
+                                                <input
+                                                    type="radio"
+                                                    name={`question-${index}`}
+                                                    value={option}
+                                                    checked={userAnswers[index] === option}
+                                                    onChange={(e) => handleAnswerChange(index, e.target.value)}
+                                                    disabled={submitted}
+                                                    className="text-blue-600"
+                                                />
+                                                <span className={submitted && option.toLowerCase() === question.answer.toLowerCase() 
+                                                    ? 'font-semibold text-green-600' 
+                                                    : ''}>
+                                                    {option}
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {/* True/False */}
+                                {question.type === 'true-false' && (
+                                    <div className="space-y-2 ml-4">
+                                        {['True', 'False'].map((option) => (
+                                            <label key={option} className="flex items-center space-x-2 cursor-pointer">
+                                                <input
+                                                    type="radio"
+                                                    name={`question-${index}`}
+                                                    value={option}
+                                                    checked={userAnswers[index] === option}
+                                                    onChange={(e) => handleAnswerChange(index, e.target.value)}
+                                                    disabled={submitted}
+                                                    className="text-blue-600"
+                                                />
+                                                <span className={submitted && option.toLowerCase() === question.answer.toLowerCase()
+                                                    ? 'font-semibold text-green-600'
+                                                    : ''}>
+                                                    {option}
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {/* Open-ended */}
+                                {question.type === 'open-ended' && (
+                                    <textarea
+                                        value={userAnswers[index] || ''}
+                                        onChange={(e) => handleAnswerChange(index, e.target.value)}
+                                        disabled={submitted}
+                                        placeholder="Type your answer here..."
+                                        className="w-full mt-2 p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        rows="3"
+                                    />
+                                )}
+
+                                {/* Show result after submission */}
+                                {submitted && (
+                                    <div className="mt-3 pt-3 border-t">
+                                        {userAnswers[index]?.trim().toLowerCase() === question.answer.trim().toLowerCase() ? (
+                                            <div className="text-green-600 font-medium flex items-center">
+                                                <span className="mr-2">✓</span> Correct!
+                                            </div>
+                                        ) : (
+                                            <div className="text-red-600">
+                                                <div className="font-medium flex items-center">
+                                                    <span className="mr-2">✗</span> Incorrect
+                                                </div>
+                                                <div className="mt-1 text-sm">
+                                                    <span className="text-gray-700">Your answer: </span>
+                                                    <span className="font-medium">{userAnswers[index] || '(no answer)'}</span>
+                                                </div>
+                                                <div className="mt-1 text-sm">
+                                                    <span className="text-gray-700">Correct answer: </span>
+                                                    <span className="font-medium text-green-600">{question.answer}</span>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
+                    {!submitted && (
+                        <button
+                            onClick={handleSubmit}
+                            disabled={!allAnswered}
+                            className={`w-full mt-6 py-3 px-4 rounded-md font-medium transition-colors ${
+                                !allAnswered
+                                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                            }`}
+                        >
+                            Submit Quiz
+                        </button>
+                    )}
+                </div>
+            );
+        }
+
         function App() {
             const [quiz, setQuiz] = useState(null);
 
             const handleUploadSuccess = () => {
-                // Refresh sources in QuizCreator if needed
+                // Could refresh sources if needed
             };
 
             const handleQuizGenerated = (generatedQuiz) => {
@@ -310,22 +479,25 @@
                 window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
             };
 
+            const handleRestartQuiz = () => {
+                setQuiz(null);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
             return (
-                <div className="min-h-screen p-8">
+                <div className="min-h-screen p-8 bg-gray-50">
                     <div className="max-w-4xl mx-auto">
-                        <h1 className="text-4xl font-bold text-gray-900 mb-8">QuizMate</h1>
+                        <h1 className="text-4xl font-bold text-gray-900 mb-2">QuizMate</h1>
+                        <p className="text-gray-600 mb-8">AI-powered quiz generation from your documents</p>
                         
                         <div className="space-y-6">
-                            <FileUpload onUploadSuccess={handleUploadSuccess} />
-                            <QuizCreator onQuizGenerated={handleQuizGenerated} />
-                            
-                            {quiz && (
-                                <div className="bg-white rounded-lg shadow-md p-6">
-                                    <h2 className="text-2xl font-bold mb-4 text-gray-800">Generated Quiz</h2>
-                                    <pre className="bg-gray-50 p-4 rounded overflow-auto">
-                                        {JSON.stringify(quiz, null, 2)}
-                                    </pre>
-                                </div>
+                            {!quiz ? (
+                                <>
+                                    <FileUpload onUploadSuccess={handleUploadSuccess} />
+                                    <QuizCreator onQuizGenerated={handleQuizGenerated} />
+                                </>
+                            ) : (
+                                <QuizTaker quiz={quiz} onRestart={handleRestartQuiz} />
                             )}
                         </div>
                     </div>
