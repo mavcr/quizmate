@@ -4,7 +4,7 @@
     "retrievedContext": null,
     "generatedAnswer": null,
     "groundTruth": "Database normalization is the process of organizing data to minimize redundancy. It's important because it reduces data duplication, maintains data integrity, and makes databases more efficient.",
-    "source": "SystemDesignInterview.pdf",
+    "source": "System Design Interview",
     "topVectorResults":5,
     "numberOfQuestions":4
   },
@@ -13,7 +13,7 @@
     "retrievedContext": null,
     "generatedAnswer": null,
     "groundTruth": "CAP theorem states that a distributed system can only guarantee two out of three properties: Consistency, Availability, and Partition Tolerance.",
-    "source": "SystemDesignInterview.pdf",
+    "source": "System Design Interview",
     "topVectorResults":5,
     "numberOfQuestions":4
   },
@@ -22,7 +22,7 @@
     "retrievedContext": null,
     "generatedAnswer": null,
     "groundTruth": "ACID stands for Atomicity (all or nothing), Consistency (data integrity), Isolation (transactions don't interfere), and Durability (permanent once committed).",
-    "source": "SystemDesignInterview.pdf",
+    "source": "System Design Interview",
     "topVectorResults":5,
     "numberOfQuestions":4
   },
@@ -31,7 +31,7 @@
     "retrievedContext": null,
     "generatedAnswer": null,
     "groundTruth": "Database sharding is a horizontal partitioning technique that splits data across multiple database instances to improve scalability and performance.",
-    "source": "SystemDesignInterview.pdf",
+    "source": "System Design Interview",
     "topVectorResults":5,
     "numberOfQuestions":4
   },
@@ -40,7 +40,7 @@
     "retrievedContext": null,
     "generatedAnswer": null,
     "groundTruth": "SQL databases are relational with fixed schemas and ACID guarantees. NoSQL databases are non-relational, schema-flexible, and optimized for specific use cases like documents, key-value, or graphs.",
-    "source": "SystemDesignInterview.pdf",
+    "source": "System Design Interview",
     "topVectorResults":5,
     "numberOfQuestions":4
   }
