@@ -39,6 +39,13 @@ public class QdrantProperties {
      */
     private boolean useSsl;
 
+    /**
+     * Default collection name to use for vector storage
+     * REQUIRED - must be explicitly configured
+     */
+    @NotEmpty(message = "quizmate.qdrant.collection-name must be configured")
+    private String collectionName;
+
     // Getters and Setters
 
     public String getHost() {
@@ -63,5 +70,13 @@ public class QdrantProperties {
 
     public void setUseSsl(boolean useSsl) {
         this.useSsl = useSsl;
+    }
+
+    public String getCollectionName() {
+        return collectionName;
+    }
+
+    public void setCollectionName(String collectionName) {
+        this.collectionName = collectionName;
     }
 }

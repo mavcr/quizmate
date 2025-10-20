@@ -1,5 +1,6 @@
 package ai.quizmate.facade;
 
+import ai.quizmate.config.QdrantProperties;
 import ai.quizmate.model.enums.ErrorCode;
 import ai.quizmate.model.request.QuizRequest;
 import ai.quizmate.model.response.LLMResponse;
@@ -15,19 +16,24 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/quiz")
 public class QuizRestController {
-    private String collectionName;
 
     private final RetrievalService retrievalService;
     private final AugmentationService augmentationService;
     private final LlmService llmService;
+    private final QdrantProperties qdrantProperties;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public QuizRestController(RetrievalService retrievalService, AugmentationService augmentationService, LlmService llmService) {
+    public QuizRestController(
+        RetrievalService retrievalService,
+        AugmentationService augmentationService,
+        LlmService llmService,
+        QdrantProperties qdrantProperties
+    ) {
         this.retrievalService = retrievalService;
         this.augmentationService = augmentationService;
         this.llmService = llmService;
-        this.collectionName = "cs-textbooks";
+        this.qdrantProperties = qdrantProperties;
     }
 
     @PostMapping
@@ -35,7 +41,12 @@ public class QuizRestController {
         try {
 
             // 1. Retrieve context
-            List<String> context = retrievalService.search(collectionName, quizRequest.query(), quizRequest.source(), quizRequest.topVectorResults());
+            List<String> context = retrievalService.search(
+                qdrantProperties.getCollectionName(),
+                quizRequest.query(),
+                quizRequest.source(),
+                quizRequest.topVectorResults()
+            );
 
             // 2. Build augmented prompt
             String prompt = augmentationService.buildPrompt(quizRequest.numberOfQuestions(), quizRequest.query(), context);

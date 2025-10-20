@@ -1,5 +1,6 @@
 package ai.quizmate.facade;
 
+import ai.quizmate.config.QdrantProperties;
 import org.apache.commons.io.FilenameUtils;
 import ai.quizmate.ingestion.IngestionPipeline;
 import ai.quizmate.model.request.FileRequest;
@@ -16,12 +17,12 @@ public class IngestionRestController {
 
     private final IngestionPipeline ingestionPipeline;
     private final RetrievalService retrievalService;
-    private final String collectionName;
+    private final QdrantProperties qdrantProperties;
 
-    public IngestionRestController(IngestionPipeline ingestionPipeline, RetrievalService retrievalService) {
+    public IngestionRestController(IngestionPipeline ingestionPipeline, RetrievalService retrievalService, QdrantProperties qdrantProperties) {
         this.ingestionPipeline = ingestionPipeline;
         this.retrievalService = retrievalService;
-        this.collectionName = "cs-textbooks";
+        this.qdrantProperties = qdrantProperties;
     }
 
     @PostMapping("/file")
@@ -30,14 +31,14 @@ public class IngestionRestController {
         String fileName = path.getFileName().toString();
 
         switch (FilenameUtils.getExtension(fileName)){
-            case "md" -> ingestionPipeline.ingestMarkdown(collectionName, path, fileName);
-            case "pdf" -> ingestionPipeline.ingestPdf(collectionName, path, fileName);
+            case "md" -> ingestionPipeline.ingestMarkdown(qdrantProperties.getCollectionName(), path, fileName);
+            case "pdf" -> ingestionPipeline.ingestPdf(qdrantProperties.getCollectionName(), path, fileName);
             default -> throw new UnsupportedOperationException("Currently we only support Markdown and PDF files for ingestion");
         }
     }
 
     @PostMapping("/search")
     public List<String> search(@RequestBody SearchRequest request) throws Exception {
-        return retrievalService.search(collectionName, request.query(), request.source(), request.topK());
+        return retrievalService.search(qdrantProperties.getCollectionName(), request.query(), request.source(), request.topK());
     }
 }
